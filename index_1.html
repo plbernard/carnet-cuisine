@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Carnet de cuisine</title>
+<meta name="theme-color" content="#b2ac88">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Carnet">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Carnet de cuisine — version autonome (GitHub Pages).
+   Les recettes sont lues et écrites dans un fichier JSON d'un dépôt GitHub privé, via l'API GitHub.
+   Couleur : Pantone 15-0318 TCX Sage Green (#B2AC88). Titres Oswald, texte Barlow. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1b15);--ink:light-dark(#23241c,#ecebe2);--mute:light-dark(#66674f,#b5b39e);--sage:light-dark(#b2ac88,#4b4935);--soft:light-dark(#efede4,#25261e);--line:light-dark(#dcd9c8,#3a3a2d);--deep:light-dark(#4f4c36,#cfc9a6);--on:light-dark(#ffffff,#1a1b15);--err:light-dark(#9b2c1c,#f2a38f)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:400;letter-spacing:.01em;line-height:1.08;margin:0;text-transform:uppercase}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left));padding-right:max(16px,4vw,env(safe-area-inset-right))}
+button,input,textarea,select{font:inherit;color:inherit}
+a{color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:3px;border:1px solid var(--deep);background:var(--deep);color:var(--on);font-weight:500;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);border-color:color-mix(in srgb,var(--ink) 35%,transparent)}
+.btn.quiet{background:transparent;border-color:transparent;color:var(--mute);padding:0 10px}
+.btn:focus-visible,.chip:focus-within,input:focus-visible,textarea:focus-visible,.card:focus-visible{outline:2px solid var(--deep);outline-offset:2px}
+.btn[disabled]{opacity:.5;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{background:var(--sage);padding:calc(26px + env(safe-area-inset-top)) 0 24px}
+.top .row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 20px}
+.top h1{font-size:clamp(32px,4.6vw,44px);flex:1 1 260px}
+.top .sub{display:block;max-width:46em;font:500 13px/1.5 Barlow,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:color-mix(in srgb,var(--ink) 80%,transparent);margin-top:12px}
+.top .count{display:block;font:400 13px/1.4 Barlow,sans-serif;letter-spacing:.02em;text-transform:none;color:color-mix(in srgb,var(--ink) 68%,transparent);margin-top:6px}
+.acts{display:flex;gap:8px}
+.sq{width:46px;height:46px;padding:0}
+.plus{font:300 28px/1 Barlow,sans-serif}
+.top .btn.ghost{border-color:color-mix(in srgb,var(--ink) 45%,transparent)}
+.search{margin-top:20px;width:100%;height:48px;border-radius:3px;border:1px solid transparent;background:color-mix(in srgb,var(--bg) 82%,transparent);padding:0 16px;font-size:16px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+
+main.wrap{padding-top:24px;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+.filters{display:grid;gap:10px;margin-bottom:22px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+.chip span{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 15px;border-radius:3px;border:1px solid var(--line);background:var(--bg);font-size:15px;white-space:nowrap}
+.chip small{color:var(--mute);font-size:13px}
+.chip input:checked+span{background:var(--deep);border-color:var(--deep);color:var(--on)}
+.chip input:checked+span small{color:inherit;opacity:.75}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px}
+.card{display:flex;flex-direction:column;gap:12px;min-height:140px;padding:18px 18px 16px;border-radius:3px;background:var(--soft);border:1px solid var(--line);text-decoration:none;color:inherit;transition:border-color .15s}
+.card:hover{border-color:var(--sage)}
+.card h3{font-size:20px;text-wrap:balance}
+.tags{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--mute)}
+.card .tags{margin-top:auto}
+.tag{padding:2px 9px;border-radius:2px;border:1px solid var(--line);background:var(--bg);white-space:nowrap}
+.tag.k{background:var(--sage);border-color:var(--sage);color:var(--ink)}
+.tag.ex{border-style:dashed}
+.empty{padding:48px 20px;text-align:center;border:1px dashed var(--line);border-radius:3px;color:var(--mute)}
+.empty h2{color:var(--ink);font-size:22px;margin-bottom:8px}
+.exline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;color:var(--mute);margin-top:18px}
+
+.sheet{max-width:900px}
+.back{margin:0 0 18px -10px}
+.sheet h1{font-size:clamp(32px,5vw,48px);text-wrap:balance;margin-bottom:14px}
+.sheet .tags{font-size:14px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:24px 0 30px;border-block:1px solid var(--line)}
+.facts div{padding:14px 0}
+.facts div+div{padding-left:18px;border-left:1px solid var(--line)}
+.facts dt{font-size:13px;color:var(--mute)}
+.facts dd{margin:2px 0 0;font:400 20px/1.2 Oswald,"Arial Narrow",sans-serif;white-space:nowrap}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:40px}
+.cols h2{font-size:20px;margin-bottom:14px}
+.ing ul{list-style:none;margin:0;padding:0}
+.ing li{padding:9px 0;border-bottom:1px solid var(--line)}
+.ing li.sub,.steps li.sub{border:0;padding:16px 0 4px;font-weight:600;counter-increment:none}
+.steps ol{margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 18px 46px}
+.steps li:not(.sub)::before{content:counter(s);position:absolute;left:0;top:-1px;width:28px;height:28px;border-radius:2px;background:var(--sage);color:var(--ink);display:grid;place-items:center;font:400 15px/1 Oswald,sans-serif}
+.steps li.sub{padding-left:0}
+.notes{margin-top:30px;padding:18px 20px;border-radius:3px;background:var(--soft);white-space:pre-wrap}
+.notes h2{font-size:18px;margin-bottom:6px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:34px;padding-top:20px;border-top:1px solid var(--line)}
+@media(max-width:640px){.cols{grid-template-columns:minmax(0,1fr);gap:28px}.facts dd{font-size:17px}.facts div+div{padding-left:12px}}
+
+.form{max-width:720px;display:grid;gap:22px}
+.form h1{font-size:clamp(28px,4.4vw,40px)}
+.form .back,.form .btn{justify-self:start}
+.fld{display:grid;gap:6px}
+.fld label,.fld legend{font-weight:500;font-size:15px}
+.hint{font-size:13px;color:var(--mute)}
+fieldset{border:0;margin:0;padding:0}
+fieldset legend{margin-bottom:8px;padding:0}
+.in{width:100%;min-height:46px;border:1px solid var(--line);border-radius:3px;background:var(--bg);padding:10px 12px;font-size:16px}
+textarea.in{min-height:170px;resize:vertical;line-height:1.5}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:520px){.three,.two{grid-template-columns:minmax(0,1fr)}}
+.box{padding:16px 18px;border-radius:3px;background:var(--soft);border:1px solid var(--line);font-size:15px}
+.box p{margin:0 0 8px}.box p:last-child{margin:0}
+.msg{font-size:14px;margin:0}
+.msg.err{color:var(--err)}
+.sep{border:0;border-top:1px solid var(--line);margin:8px 0}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:8px 8px 8px 18px;border-radius:3px;font-size:15px;box-shadow:0 6px 20px rgb(0 0 0/.18);max-width:calc(100% - 32px)}
+.toast .btn{min-height:36px;background:transparent;border-color:transparent;color:var(--bg);text-decoration:underline}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="row">
+      <h1>Carnet de cuisine<span class="sub">Pour garder des petits plats transmis, des trouvailles du dimanche et tout ce qu’on veut refaire.</span><span class="count" id="count">Chargement…</span></h1>
+      <div class="acts">
+        <a class="btn ghost sq" href="#reglages" aria-label="Réglages" title="Réglages"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 6h14M3 14h14"/><rect x="5.5" y="3.5" width="4" height="5" rx="1" fill="var(--sage)"/><rect x="11" y="11.5" width="4" height="5" rx="1" fill="var(--sage)"/></svg></a>
+        <button class="btn sq plus" id="bNew" type="button" aria-label="Ajouter une recette" title="Ajouter une recette">+</button>
+      </div>
+    </div>
+    <input class="search" id="q" type="search" placeholder="Chercher une recette ou un ingrédient" autocomplete="off">
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="vList">
+    <div class="filters">
+      <div class="chips" id="fCourse" role="radiogroup" aria-label="Type"></div>
+      <div class="chips" id="fSeason" role="radiogroup" aria-label="Saison"></div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div id="exNote"></div>
+  </section>
+
+  <article id="vRecipe" class="sheet" hidden></article>
+
+  <form id="vEdit" class="form" hidden novalidate>
+    <button class="btn quiet back" type="button" data-go="back">← Retour</button>
+    <h1 id="eTitle">Nouvelle recette</h1>
+    <div class="fld"><label for="f-title">Titre</label><input class="in" id="f-title" required></div>
+    <fieldset class="fld"><legend>Type</legend><div class="chips" id="f-course"></div></fieldset>
+    <fieldset class="fld"><legend>Saisons</legend><div class="chips" id="f-seasons"></div><span class="hint">Aucune cochée : toutes saisons.</span></fieldset>
+    <div class="three">
+      <div class="fld"><label for="f-serv">Portions</label><input class="in" id="f-serv" placeholder="4 personnes"></div>
+      <div class="fld"><label for="f-prep">Préparation</label><input class="in" id="f-prep" placeholder="20 min"></div>
+      <div class="fld"><label for="f-cook">Cuisson</label><input class="in" id="f-cook" placeholder="45 min"></div>
+    </div>
+    <div class="fld"><label for="f-ing">Ingrédients</label><textarea class="in" id="f-ing" placeholder="Un ingrédient par ligne&#10;200 g de farine&#10;3 œufs&#10;Pour la sauce :"></textarea><span class="hint">Une ligne par ingrédient. Une ligne finissant par « : » devient un sous-titre.</span></div>
+    <div class="fld"><label for="f-steps">Préparation</label><textarea class="in" id="f-steps" placeholder="Une étape par ligne"></textarea></div>
+    <div class="fld"><label for="f-notes">Notes</label><textarea class="in" id="f-notes" style="min-height:90px" placeholder="Variantes, accords, souvenirs…"></textarea></div>
+    <div class="bar" style="margin-top:4px"><button class="btn" type="submit" id="bSave">Enregistrer</button><button class="btn ghost" type="button" data-go="back">Annuler</button></div>
+  </form>
+
+  <form id="vSettings" class="form" hidden novalidate>
+    <button class="btn quiet back" type="button" data-go="list" id="setBack">← Toutes les recettes</button>
+    <h1>Réglages</h1>
+    <div class="box" id="setIntro">
+      <p>Les recettes sont enregistrées dans un fichier de votre dépôt GitHub privé. Renseignez-le une fois sur chaque appareil.</p>
+      <p>Le jeton reste dans ce navigateur uniquement.</p>
+    </div>
+    <div class="two">
+      <div class="fld"><label for="s-owner">Nom d'utilisateur GitHub</label><input class="in" id="s-owner" autocomplete="username" autocapitalize="off" spellcheck="false"></div>
+      <div class="fld"><label for="s-repo">Dépôt des recettes</label><input class="in" id="s-repo" placeholder="carnet-recettes-data" autocapitalize="off" spellcheck="false"></div>
+    </div>
+    <div class="fld"><label for="s-token">Jeton d'accès (fine-grained token)</label><input class="in" id="s-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><span class="hint">Laissez vide pour garder le jeton déjà enregistré.</span></div>
+    <details>
+      <summary class="hint" style="cursor:pointer">Options avancées</summary>
+      <div class="two" style="margin-top:12px">
+        <div class="fld"><label for="s-branch">Branche</label><input class="in" id="s-branch" placeholder="main" autocapitalize="off" spellcheck="false"></div>
+        <div class="fld"><label for="s-path">Fichier</label><input class="in" id="s-path" placeholder="recettes.json" autocapitalize="off" spellcheck="false"></div>
+      </div>
+    </details>
+    <p class="msg" id="setMsg" role="status"></p>
+    <div class="bar" style="margin-top:0"><button class="btn" type="submit" id="bConnect">Se connecter</button></div>
+    <hr class="sep">
+    <div class="fld">
+      <h2 style="font-size:18px">Sauvegarde</h2>
+      <span class="hint">L'historique complet reste aussi sur GitHub. Un import ajoute les recettes du fichier et remplace celles qui portent le même identifiant.</span>
+      <div class="bar" style="margin-top:8px;padding-top:0;border:0"><button class="btn ghost" type="button" id="bExport">Exporter</button><label class="btn ghost" for="impFile">Importer un fichier</label><input type="file" id="impFile" accept=".json,application/json" hidden><button class="btn quiet" type="button" id="bLogout">Oublier ce jeton sur cet appareil</button></div>
+    </div>
+  </form>
+</main>
+
+<div class="toast" id="toast" hidden role="status"><span id="toastMsg"></span><button class="btn" id="toastBtn" type="button" hidden>Annuler</button></div>
+
+<script>
+{
+const COURSES=[['entree','Entrée'],['plat','Plat'],['dessert','Dessert'],['cocktail','Cocktail'],['autre','Autre']];
+const SEASONS=[['hiver','Hiver'],['printemps','Printemps'],['ete','Été'],['automne','Automne']];
+const CL=Object.fromEntries(COURSES),SL=Object.fromEntries(SEASONS);
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st={list:[],ready:false,course:'all',season:'all',q:'',editId:null,sync:'',offline:false};
+
+/* ---------- réglages et cache locaux ---------- */
+const K_CFG='carnet-config-v1',K_CACHE='carnet-cache-v1';
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}};
+const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let cfg=lsGet(K_CFG);
+const configured=()=>!!(cfg&&cfg.owner&&cfg.repo&&cfg.token);
+const remote={sha:null,list:[]};
+const oldShas=new Set(); /* versions déjà remplacées : GitHub peut les renvoyer encore quelques secondes */
+
+/* ---------- API GitHub ---------- */
+const b64enc=str=>{const b=new TextEncoder().encode(str);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)};
+const b64dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const apiUrl=c=>`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/${(c.path||'recettes.json').split('/').map(encodeURIComponent).join('/')}`;
+async function gh(c,method,body,accept){
+  let res;
+  try{
+    res=await fetch(apiUrl(c)+(method==='GET'?`?ref=${encodeURIComponent(c.branch||'main')}`:''),{method,cache:'no-store',
+      headers:{Authorization:'Bearer '+c.token,Accept:accept||'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},
+      body:body?JSON.stringify(body):undefined});
+  }catch{const e=new Error('Pas de connexion à GitHub.');e.status=0;throw e}
+  if(!res.ok){
+    const e=new Error(res.status===401?'Jeton refusé (expiré ou mal copié).':res.status===403?'Le jeton n\'a pas le droit d\'écrire dans ce dépôt (permission « Contents : Read and write »).':res.status===404?'Dépôt ou fichier introuvable pour ce jeton.':`GitHub a répondu ${res.status}.`);
+    e.status=res.status;throw e;
+  }
+  return accept&&accept.includes('raw')?res.text():res.json();
+}
+async function readRemote(c){
+  try{
+    const j=await gh(c,'GET');
+    let txt=j.content?b64dec(j.content):'';
+    if(!txt&&j.size>0)txt=await gh(c,'GET',null,'application/vnd.github.raw+json');
+    const data=txt.trim()?JSON.parse(txt):[];
+    return{sha:j.sha,list:Array.isArray(data)?data:(data.recettes||[])};
+  }catch(e){
+    if(e.status===404){
+      const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}`,{cache:'no-store',headers:{Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'}}).catch(()=>null);
+      if(r&&r.ok)return{sha:null,list:[]};
+    }
+    if(e instanceof SyntaxError){const x=new Error('Le fichier de recettes n\'est pas un JSON valide.');x.status=-1;throw x}
+    throw e;
+  }
+}
+const sortList=l=>l.slice().sort((a,b)=>String(a.title).localeCompare(String(b.title),'fr'));
+async function writeRemote(list,sha,msg){
+  const body={message:msg,content:b64enc(JSON.stringify(sortList(list),null,2)+'\n'),branch:cfg.branch||'main'};
+  if(sha)body.sha=sha;
+  const j=await gh(cfg,'PUT',body);
+  return j.content.sha;
+}
+async function pull(){
+  st.sync='sync';renderCount();
+  try{
+    const r=await readRemote(cfg);
+    if(oldShas.has(r.sha)){st.sync='';render();return}
+    remote.sha=r.sha;remote.list=r.list;st.list=r.list;st.offline=false;st.ready=true;st.sync='';
+    lsSet(K_CACHE,{list:st.list,sha:r.sha});
+  }catch(e){
+    st.sync='';st.ready=true;
+    if(e.status===0){st.offline=true}else{toast(e.message)}
+  }
+  render();
+}
+/* Toute écriture relit d'abord la dernière version : deux appareils ne s'écrasent pas. */
+let queue=Promise.resolve();
+function commit(fn,msg){
+  st.list=fn(st.list.slice());render();
+  const job=queue.then(async()=>{
+    st.sync='save';renderCount();
+    for(let i=0;i<4;i++){
+      let r=await readRemote(cfg);
+      if(oldShas.has(r.sha))r={sha:remote.sha,list:remote.list};
+      const next=fn(r.list.slice());
+      try{
+        const sha=await writeRemote(next,r.sha,msg);
+        if(r.sha)oldShas.add(r.sha);
+        remote.sha=sha;remote.list=next;st.list=next;st.offline=false;lsSet(K_CACHE,{list:next,sha:remote.sha});return;
+      }catch(e){if(e.status!==409&&e.status!==422)throw e;await new Promise(z=>setTimeout(z,800*(i+1)))}
+    }
+    throw new Error('Conflit d\'enregistrement, réessayez.');
+  }).finally(()=>{st.sync='';render()});
+  queue=job.catch(()=>{});
+  return job.catch(async e=>{if(e.status===0)st.offline=true;await pull().catch(()=>{});throw e});
+}
+const upsert=r=>l=>{const i=l.findIndex(x=>x.id===r.id);if(i>=0)l[i]=r;else l.push(r);return l};
+const removeId=id=>l=>l.filter(x=>x.id!==id);
+
+/* ---------- liste ---------- */
+function chipRow(el,name,opts,val,counts){
+  el.innerHTML=opts.map(([k,l])=>`<label class="chip"><input type="radio" name="${name}" value="${k}" ${k===val?'checked':''}><span>${esc(l)}${counts?`<small>${counts[k]||0}</small>`:''}</span></label>`).join('');
+}
+const inSeason=(r,s)=>s==='all'||!(r.seasons||[]).length||(r.seasons||[]).includes(s);
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function matchQ(r){if(!st.q)return true;const q=norm(st.q);return norm(r.title).includes(q)||(r.ingredients||[]).some(i=>norm(i).includes(q))}
+function tagsHTML(r){
+  const s=(r.seasons||[]).length?r.seasons.map(k=>SL[k]).filter(Boolean).join(', '):'Toutes saisons';
+  return `<span class="tag k">${esc(CL[r.course]||'Autre')}</span><span class="tag">${esc(s)}</span>${r.example?'<span class="tag ex">Exemple</span>':''}`;
+}
+function renderCount(){
+  const n=st.list.length;
+  const base=!st.ready?'Chargement…':n?`${n} recette${n>1?'s':''}`:'Aucune recette';
+  $('#count').textContent=base+(st.sync==='save'?' · enregistrement…':st.sync==='sync'&&st.ready?' · mise à jour…':st.offline?' · hors ligne':'');
+}
+function renderList(){
+  renderCount();
+  const base=st.list.filter(matchQ);
+  const cc={all:0},sc={all:0};
+  base.filter(r=>inSeason(r,st.season)).forEach(r=>{cc.all++;cc[r.course||'autre']=(cc[r.course||'autre']||0)+1});
+  base.filter(r=>st.course==='all'||(r.course||'autre')===st.course).forEach(r=>{sc.all++;(r.seasons||[]).length?r.seasons.forEach(k=>sc[k]=(sc[k]||0)+1):SEASONS.forEach(([k])=>sc[k]=(sc[k]||0)+1)});
+  chipRow($('#fCourse'),'course',[['all','Tout'],...COURSES],st.course,cc);
+  chipRow($('#fSeason'),'season',[['all','Toutes saisons'],...SEASONS],st.season,sc);
+  const items=sortList(base.filter(r=>(st.course==='all'||(r.course||'autre')===st.course)&&inSeason(r,st.season)));
+  const g=$('#grid');
+  if(!st.ready)g.innerHTML='<p class="note">Chargement du carnet…</p>';
+  else if(!st.list.length)g.innerHTML=`<div class="empty" style="grid-column:1/-1"><h2>Le carnet est vide</h2><p>Ajoutez une première recette avec le bouton +.</p></div>`;
+  else if(!items.length)g.innerHTML=`<div class="empty" style="grid-column:1/-1"><p>Aucune recette pour ce choix.</p></div>`;
+  else g.innerHTML=items.map(r=>`<a class="card" href="#r-${esc(r.id)}"><h3>${esc(r.title||'Sans titre')}</h3><div class="tags">${tagsHTML(r)}</div></a>`).join('');
+  const ex=st.list.filter(r=>r.example).length;
+  $('#exNote').innerHTML=ex?`<div class="exline">Les fiches marquées « Exemple » montrent la mise en page.<button class="btn quiet" type="button" id="bClearEx">Supprimer les exemples</button></div>`:'';
+}
+
+/* ---------- fiche recette ---------- */
+const lines=a=>(a||[]).map(x=>String(x).trim()).filter(Boolean);
+const isSub=l=>/:\s*$/.test(l)&&l.length<60;
+const li=l=>isSub(l)?`<li class="sub">${esc(l.replace(/:\s*$/,''))}</li>`:`<li>${esc(l)}</li>`;
+function renderRecipe(id){
+  const r=st.list.find(x=>x.id===id),el=$('#vRecipe');
+  if(!r){el.innerHTML=`<button class="btn quiet back" type="button" data-go="list">← Toutes les recettes</button><p>${st.ready?'Cette recette n\'existe plus.':'Chargement…'}</p>`;return}
+  const fact=(l,v)=>`<div><dt>${l}</dt><dd>${esc(v||'—')}</dd></div>`;
+  el.innerHTML=`<button class="btn quiet back" type="button" data-go="list">← Toutes les recettes</button>
+  <h1>${esc(r.title||'Sans titre')}</h1>
+  <div class="tags">${tagsHTML(r)}</div>
+  <dl class="facts">${fact('Portions',r.servings)}${fact('Préparation',r.prep)}${fact('Cuisson',r.cook)}</dl>
+  <div class="cols"><section class="ing"><h2>Ingrédients</h2><ul>${lines(r.ingredients).map(li).join('')||'<li>—</li>'}</ul></section><section class="steps"><h2>Préparation</h2><ol>${lines(r.steps).map(li).join('')||'<li>—</li>'}</ol></section></div>
+  ${r.notes?`<div class="notes"><h2>Notes</h2>${esc(r.notes)}</div>`:''}
+  <div class="bar"><a class="btn" href="#edit-${esc(r.id)}">Modifier</a><button class="btn ghost" type="button" id="bCopy">Copier le texte</button><button class="btn quiet" type="button" id="bDel">Supprimer</button></div>`;
+}
+function asText(r){
+  return [r.title,'',`${CL[r.course]||'Autre'} · ${(r.seasons||[]).map(k=>SL[k]).join(', ')||'Toutes saisons'}`,
+    [r.servings&&`Portions : ${r.servings}`,r.prep&&`Préparation : ${r.prep}`,r.cook&&`Cuisson : ${r.cook}`].filter(Boolean).join(' · '),
+    '','INGRÉDIENTS',...lines(r.ingredients).map(l=>isSub(l)?l:'- '+l),'','PRÉPARATION',...lines(r.steps).map((l,i)=>`${i+1}. ${l}`),
+    ...(r.notes?['','NOTES',r.notes]:[])].join('\n');
+}
+
+/* ---------- formulaire ---------- */
+function fillForm(r){
+  $('#f-title').value=r.title||'';
+  chipRow($('#f-course'),'fc',COURSES,r.course||'plat');
+  $('#f-seasons').innerHTML=SEASONS.map(([k,l])=>`<label class="chip"><input type="checkbox" name="fs" value="${k}" ${(r.seasons||[]).includes(k)?'checked':''}><span>${l}</span></label>`).join('');
+  $('#f-serv').value=r.servings||'';$('#f-prep').value=r.prep||'';$('#f-cook').value=r.cook||'';
+  $('#f-ing').value=lines(r.ingredients).join('\n');$('#f-steps').value=lines(r.steps).join('\n');$('#f-notes').value=r.notes||'';
+}
+function readForm(){
+  const old=st.list.find(x=>x.id===st.editId)||{},now=Date.now();
+  return{...old,id:st.editId,title:$('#f-title').value.trim(),
+    course:(document.querySelector('input[name=fc]:checked')||{}).value||'autre',
+    seasons:[...document.querySelectorAll('input[name=fs]:checked')].map(i=>i.value),
+    servings:$('#f-serv').value.trim(),prep:$('#f-prep').value.trim(),cook:$('#f-cook').value.trim(),
+    ingredients:lines($('#f-ing').value.split('\n')),steps:lines($('#f-steps').value.split('\n')),notes:$('#f-notes').value.trim(),
+    example:false,created:old.created||now,updated:now};
+}
+function openEditor(id){
+  const r=id&&st.list.find(x=>x.id===id);
+  st.editId=r?r.id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  $('#eTitle').textContent=r?'Modifier la recette':'Nouvelle recette';
+  fillForm(r||{});
+}
+function openSettings(){
+  const c=cfg||{};
+  $('#s-owner').value=c.owner||'';$('#s-repo').value=c.repo||'carnet-recettes-data';$('#s-token').value='';
+  $('#s-branch').value=c.branch||'main';$('#s-path').value=c.path||'recettes.json';
+  $('#s-token').placeholder=c.token?'Jeton enregistré ••••'+c.token.slice(-4):'github_pat_…';
+  $('#setBack').hidden=!configured();$('#bLogout').hidden=!configured();
+  $('#bExport').disabled=!configured();
+  setMsg('');
+}
+const setMsg=(t,err)=>{const m=$('#setMsg');m.textContent=t;m.className='msg'+(err?' err':'')};
+
+/* ---------- toast ---------- */
+let tt=0,undo=null;
+function toast(msg,fn){$('#toastMsg').textContent=msg;$('#toastBtn').hidden=!fn;undo=fn;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('#toast').hidden=true;undo=null},fn?6000:4000)}
+
+/* ---------- navigation ---------- */
+function view(){
+  const h=location.hash.slice(1);
+  if(!configured()||h==='reglages')return'settings';
+  return h.startsWith('r-')?'recipe':(h==='nouvelle'||h.startsWith('edit-'))?'edit':'list';
+}
+function render(){
+  const v=view();
+  $('#vList').hidden=v!=='list';$('#vRecipe').hidden=v!=='recipe';$('#vEdit').hidden=v!=='edit';$('#vSettings').hidden=v!=='settings';
+  $('#bNew').disabled=!configured();
+  renderList();
+  if(v==='recipe')renderRecipe(location.hash.slice(3));
+}
+function route(){
+  const h=location.hash.slice(1),v=view();
+  if(v==='settings')openSettings();
+  else if(h==='nouvelle')openEditor(null);
+  else if(h.startsWith('edit-'))openEditor(h.slice(5));
+  render();window.scrollTo(0,0);
+}
+const go=h=>{if(location.hash==='#'+h||(!h&&!location.hash))route();else location.hash=h};
+
+/* ---------- événements ---------- */
+window.addEventListener('hashchange',route);
+$('#q').addEventListener('input',e=>{st.q=e.target.value;if(location.hash&&configured())location.hash='';renderList()});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.name==='course'){st.course=t.value;renderList()}
+  if(t.name==='season'){st.season=t.value;renderList()}
+});
+$('#bNew').addEventListener('click',()=>go('nouvelle'));
+$('#vEdit').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const r=readForm();
+  if(!r.title){$('#f-title').focus();toast('Donnez un titre à la recette.');return}
+  $('#bSave').disabled=true;
+  try{await commit(upsert(r),`Recette : ${r.title}`);location.hash='r-'+r.id;toast('Recette enregistrée.')}
+  catch(err){toast((err.message||'Enregistrement impossible.')+' La recette n\'est pas enregistrée.')}
+  finally{$('#bSave').disabled=false}
+});
+$('#vSettings').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const c={owner:$('#s-owner').value.trim().replace(/^@/,''),repo:$('#s-repo').value.trim(),token:$('#s-token').value.trim()||(cfg&&cfg.token)||'',
+    branch:$('#s-branch').value.trim()||'main',path:$('#s-path').value.trim().replace(/^\/+/,'')||'recettes.json'};
+  if(!c.owner||!c.repo||!c.token){setMsg('Renseignez le nom d\'utilisateur, le dépôt et le jeton.',true);return}
+  $('#bConnect').disabled=true;setMsg('Connexion…');
+  try{
+    const r=await readRemote(c);
+    cfg=c;lsSet(K_CFG,cfg);remote.sha=r.sha;remote.list=r.list;st.list=r.list;st.ready=true;st.offline=false;lsSet(K_CACHE,{list:r.list,sha:r.sha});
+    setMsg(`Connecté. ${r.list.length} recette${r.list.length>1?'s':''} trouvée${r.list.length>1?'s':''}.`);
+    toast('Carnet connecté.');go('');
+  }catch(err){setMsg(err.message||'Connexion impossible.',true)}
+  finally{$('#bConnect').disabled=false}
+});
+$('#bExport').addEventListener('click',()=>{
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(sortList(st.list),null,2)],{type:'application/json'}));
+  a.download=`recettes-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.json`;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+});
+$('#impFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let incoming;
+  try{const d=JSON.parse(await f.text());incoming=(Array.isArray(d)?d:(d.recettes||[])).filter(r=>r&&r.title)}catch{setMsg('Ce fichier n\'est pas un export de recettes.',true);return}
+  if(!incoming.length){setMsg('Aucune recette dans ce fichier.',true);return}
+  incoming=incoming.map(r=>({...r,id:r.id||'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}));
+  setMsg('Import en cours…');
+  try{await commit(l=>{incoming.forEach(r=>upsert(r)(l));return l},`Import de ${incoming.length} recette(s)`);setMsg(`${incoming.length} recette${incoming.length>1?'s':''} importée${incoming.length>1?'s':''}.`)}
+  catch(err){setMsg(err.message||'Import impossible.',true)}
+});
+$('#bLogout').addEventListener('click',()=>{cfg=cfg?{...cfg,token:''}:null;lsSet(K_CFG,cfg);lsSet(K_CACHE,null);st.list=[];st.ready=false;remote.sha=null;openSettings();render();setMsg('Jeton oublié sur cet appareil.')});
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.go==='list')go('');
+  if(t.dataset.go==='back')go(st.list.some(x=>x.id===st.editId)?'r-'+st.editId:'');
+  if(t.id==='bCopy'){const r=st.list.find(x=>x.id===location.hash.slice(3));try{await navigator.clipboard.writeText(asText(r));toast('Texte copié.')}catch{toast('Copie refusée par le navigateur.')}}
+  if(t.id==='bDel'){
+    if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Confirmer la suppression';setTimeout(()=>{if(t.isConnected){t.dataset.sure='';t.textContent='Supprimer'}},4000);return}
+    const r=st.list.find(x=>x.id===location.hash.slice(3));if(!r)return;
+    go('');
+    try{await commit(removeId(r.id),`Suppression : ${r.title}`);toast('Recette supprimée.',()=>commit(upsert(r),`Restauration : ${r.title}`).catch(err=>toast(err.message)))}
+    catch(err){toast(err.message||'Suppression impossible.')}
+  }
+  if(t.id==='bClearEx'){
+    const ex=st.list.filter(r=>r.example),ids=new Set(ex.map(r=>r.id));
+    try{await commit(l=>l.filter(r=>!ids.has(r.id)),'Suppression des exemples');toast(`${ex.length} exemple${ex.length>1?'s':''} supprimé${ex.length>1?'s':''}.`,()=>commit(l=>{ex.forEach(r=>upsert(r)(l));return l},'Restauration des exemples').catch(err=>toast(err.message)))}
+    catch(err){toast(err.message||'Suppression impossible.')}
+  }
+  if(t.id==='toastBtn'&&undo){const f=undo;undo=null;$('#toast').hidden=true;await f()}
+});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&configured()&&!st.sync)pull()});
+
+/* ---------- démarrage : affiche le cache tout de suite, puis relit GitHub ---------- */
+if(configured()){
+  const c=lsGet(K_CACHE);
+  if(c&&Array.isArray(c.list)){st.list=c.list;remote.list=c.list;remote.sha=c.sha;st.ready=true}
+}
+route();
+if(configured())pull();
+}
+</script>
+</body>
+</html>
